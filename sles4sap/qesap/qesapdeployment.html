@@ -54,6 +54,7 @@
           <li><a href="#qesap_ansible_cmd">qesap_ansible_cmd</a></li>
           <li><a href="#qesap_ansible_script_output_file">qesap_ansible_script_output_file</a></li>
           <li><a href="#qesap_ansible_script_output">qesap_ansible_script_output</a></li>
+          <li><a href="#qesap_ansible_collect_logs">_qesap_ansible_collect_logs</a></li>
           <li><a href="#qesap_ansible_fetch_file">qesap_ansible_fetch_file</a></li>
           <li><a href="#qesap_ansible_reg_module">qesap_ansible_reg_module</a></li>
           <li><a href="#qesap_remote_hana_public_ips">qesap_remote_hana_public_ips</a></li>
@@ -136,7 +137,7 @@ otherwise the value of QESAP_DEPLOYMENT_DIR (default /root/qe-sap-deployment).</
 <h3 id="qesap_get_paths">_qesap_get_paths</h3>
 
 <pre><code>Returns a hash containing directory paths for qe-sap-deployment:
-deployment_dir, terraform_dir, roles_dir, roles_dir_path.
+deployment_dir, terraform_dir, venv_dir, roles_dir, roles_dir_path.
 Unlike _qesap_get_file_paths(), this does not require QESAP_CONFIG_FILE.</code></pre>
 
 <dl>
@@ -243,7 +244,7 @@ Timeout error is 124 (the one reported by timeout command line utility).</code><
 <dd>
 
 </dd>
-<dt id="VENV---optional-path-to-the-Python-virtualenv-to-activate.-Defaults-to-QESAPDEPLOY_VENV"><b>VENV</b> - optional path to the Python virtualenv to activate. Defaults to <code>QESAPDEPLOY_VENV</code>.</dt>
+<dt id="VENV---mandatory-path-to-the-Python-virtualenv-to-activate.-Callers-get-it-from-paths-venv_dir-of-_qesap_get_paths"><b>VENV</b> - mandatory path to the Python virtualenv to activate. Callers get it from <code>$paths{venv_dir}</code> of _qesap_get_paths().</dt>
 <dd>
 
 </dd>
@@ -274,12 +275,10 @@ if something internally fails.</code></pre>
 <dd>
 
 </dd>
-<dt id="VENV---optional-path-for-the-Python-virtualenv.-Defaults-to-QESAPDEPLOY_VENV"><b>VENV</b> - optional path for the Python virtualenv. Defaults to <code>QESAPDEPLOY_VENV</code>.</dt>
-<dd>
-
-</dd>
 <dt id="DEPLOYMENT_DIR---optional-override-for-the-deployment-directory-forwarded-to-_qesap_get_paths"><b>DEPLOYMENT_DIR</b> - optional override for the deployment directory, forwarded to _qesap_get_paths().</dt>
 <dd>
+
+<p>The virtualenv path is derived by _qesap_get_paths() as a sibling of the deployment folder, so a cached release reuses the venv baked next to it.</p>
 
 </dd>
 </dl>
@@ -662,6 +661,10 @@ the hosts from the inventory.yaml</code></pre>
 <dd>
 
 </dd>
+<dt id="QESAP_RELEASE---optional-resolved-qe-sap-deployment-release-e.g.-2.6.15-or-undef-to-skip-the-cache-lookup-entirely.-Forwarded-to-_qesap_get_paths-.-When-omitted-QESAP_INSTALL_VERSION-is-read-and-latest-is-resolved-through-GitHub1"><b>QESAP_RELEASE</b> - optional resolved qe-sap-deployment release (e.g. 2.6.15), or undef to skip the cache lookup entirely. Forwarded to _qesap_get_paths(). When omitted, QESAP_INSTALL_VERSION is read and &#39;latest&#39; is resolved through GitHub.</dt>
+<dd>
+
+</dd>
 </dl>
 
 <h3 id="qesap_ansible_script_output_file">qesap_ansible_script_output_file</h3>
@@ -727,6 +730,10 @@ remotely executed command.</code></pre>
 <dd>
 
 </dd>
+<dt id="QESAP_RELEASE---optional-resolved-qe-sap-deployment-release-e.g.-2.6.15-or-undef-to-skip-the-cache-lookup-entirely.-Forwarded-to-_qesap_get_paths-and-qesap_ansible_fetch_file"><b>QESAP_RELEASE</b> - optional resolved qe-sap-deployment release (e.g. 2.6.15), or undef to skip the cache lookup entirely. Forwarded to _qesap_get_paths() and qesap_ansible_fetch_file().</dt>
+<dd>
+
+</dd>
 </dl>
 
 <h3 id="qesap_ansible_script_output">qesap_ansible_script_output</h3>
@@ -775,6 +782,42 @@ remotely executed command.</code></pre>
 <dd>
 
 </dd>
+<dt id="QESAP_RELEASE---optional-resolved-qe-sap-deployment-release-e.g.-2.6.15-or-undef-to-skip-the-cache-lookup-entirely.-Forwarded-to-qesap_ansible_script_output_file"><b>QESAP_RELEASE</b> - optional resolved qe-sap-deployment release (e.g. 2.6.15), or undef to skip the cache lookup entirely. Forwarded to qesap_ansible_script_output_file().</dt>
+<dd>
+
+</dd>
+</dl>
+
+<h3 id="qesap_ansible_collect_logs">_qesap_ansible_collect_logs</h3>
+
+<pre><code>Collect all the logs listed by C&lt;_qesap_cluster_log_cmds&gt; from one host
+into a single tarball created on the remote system and download it with
+Ansible.
+
+  _qesap_ansible_collect_logs(provider =&gt; &#39;AZURE&#39;, host =&gt; &#39;hana[0]&#39;);
+
+It uses playbook data/sles4sap/collect_logs.yaml
+
+1. ansible-playbook runs the playbook
+2. the playbook collects every command output and every file in a work
+   directory on the remote host and creates a tarball there
+3. qesap_ansible_fetch_file downloads the tarball locally
+
+Collecting the logs on the remote host keeps them out of the Ansible
+control node memory.
+
+Return the local path of the downloaded tarball.</code></pre>
+
+<dl>
+
+<dt id="PROVIDER---Cloud-provider-name-used-to-find-the-inventory3"><b>PROVIDER</b> - Cloud provider name, used to find the inventory</dt>
+<dd>
+
+</dd>
+<dt id="HOST---filter-hosts-in-the-inventory2"><b>HOST</b> - filter hosts in the inventory</dt>
+<dd>
+
+</dd>
 </dl>
 
 <h3 id="qesap_ansible_fetch_file">qesap_ansible_fetch_file</h3>
@@ -794,11 +837,11 @@ Return the local path of the downloaded file.</code></pre>
 
 <dl>
 
-<dt id="PROVIDER---Cloud-provider-name-used-to-find-the-inventory3"><b>PROVIDER</b> - Cloud provider name, used to find the inventory</dt>
+<dt id="PROVIDER---Cloud-provider-name-used-to-find-the-inventory4"><b>PROVIDER</b> - Cloud provider name, used to find the inventory</dt>
 <dd>
 
 </dd>
-<dt id="HOST---filter-hosts-in-the-inventory2"><b>HOST</b> - filter hosts in the inventory</dt>
+<dt id="HOST---filter-hosts-in-the-inventory3"><b>HOST</b> - filter hosts in the inventory</dt>
 <dd>
 
 </dd>
@@ -831,6 +874,10 @@ Return the local path of the downloaded file.</code></pre>
 
 </dd>
 <dt id="VERBOSE---1-result-in-ansible-playbook-to-be-called-with--vv-default-is-01"><b>VERBOSE</b> - 1 result in ansible-playbook to be called with &#39;-vv&#39;, default is 0.</dt>
+<dd>
+
+</dd>
+<dt id="QESAP_RELEASE---optional-resolved-qe-sap-deployment-release-e.g.-2.6.15-or-undef-to-skip-the-cache-lookup-entirely.-Forwarded-to-_qesap_get_paths3"><b>QESAP_RELEASE</b> - optional resolved qe-sap-deployment release (e.g. 2.6.15), or undef to skip the cache lookup entirely. Forwarded to _qesap_get_paths().</dt>
 <dd>
 
 </dd>
@@ -884,7 +931,7 @@ Return total time of retry loop in case of pass.</code></pre>
 <dd>
 
 </dd>
-<dt id="PROVIDER---Cloud-provider-name-used-to-find-the-inventory4"><b>PROVIDER</b> - Cloud provider name, used to find the inventory</dt>
+<dt id="PROVIDER---Cloud-provider-name-used-to-find-the-inventory5"><b>PROVIDER</b> - Cloud provider name, used to find the inventory</dt>
 <dd>
 
 </dd>
@@ -904,11 +951,15 @@ Return total time of retry loop in case of pass.</code></pre>
 <dd>
 
 </dd>
-<dt id="PROVIDER---Cloud-provider-name-used-to-find-the-inventory5"><b>PROVIDER</b> - Cloud provider name, used to find the inventory</dt>
+<dt id="PROVIDER---Cloud-provider-name-used-to-find-the-inventory6"><b>PROVIDER</b> - Cloud provider name, used to find the inventory</dt>
 <dd>
 
 </dd>
 <dt id="FAILOK---if-not-set-Ansible-failure-result-in-die5"><b>FAILOK</b> - if not set, Ansible failure result in die</dt>
+<dd>
+
+</dd>
+<dt id="QESAP_RELEASE---optional-resolved-qe-sap-deployment-release-e.g.-2.6.15-or-undef-to-skip-the-cache-lookup-entirely.-Forwarded-to-the-qesap_ansible_-helpers"><b>QESAP_RELEASE</b> - optional resolved qe-sap-deployment release (e.g. 2.6.15), or undef to skip the cache lookup entirely. Forwarded to the qesap_ansible_* helpers.</dt>
 <dd>
 
 </dd>
@@ -920,7 +971,7 @@ Return total time of retry loop in case of pass.</code></pre>
 
 <dl>
 
-<dt id="PROVIDER---Cloud-provider-name-used-to-find-the-inventory6"><b>PROVIDER</b> - Cloud provider name, used to find the inventory</dt>
+<dt id="PROVIDER---Cloud-provider-name-used-to-find-the-inventory7"><b>PROVIDER</b> - Cloud provider name, used to find the inventory</dt>
 <dd>
 
 </dd>
@@ -930,7 +981,10 @@ Return total time of retry loop in case of pass.</code></pre>
 
 <pre><code>Collect logs from a deployed cluster.
 This is about logs generated remotely on the two HANA nodes,
-`crm report` collection is part of this function.</code></pre>
+`crm report` collection is part of this function.
+
+Every host log is collected in a tarball created on the remote host
+and downloaded with Ansible, see C&lt;_qesap_ansible_collect_logs&gt;.</code></pre>
 
 <h3 id="qesap_save_y2logs">qesap_save_y2logs</h3>
 
@@ -974,6 +1028,14 @@ This is about logs generated remotely on the two HANA nodes,
 <dd>
 
 </dd>
+<dt id="venv---optional-Python-virtualenv-path.-When-not-given-the-default-one-for-the-deployment-folder-is-used"><b>venv</b> - optional, Python virtualenv path. When not given, the default one for the deployment folder is used.</dt>
+<dd>
+
+</dd>
+<dt id="qesap_release---optional-resolved-qe-sap-deployment-release-forwarded-to-_qesap_get_paths-when-the-paths-have-to-be-computed"><b>qesap_release</b> - optional resolved qe-sap-deployment release, forwarded to _qesap_get_paths() when the paths have to be computed.</dt>
+<dd>
+
+</dd>
 <dt id="timeout---optional-default-60s-scaled"><b>timeout</b> - optional, default 60s (scaled)</dt>
 <dd>
 
@@ -995,6 +1057,10 @@ This is about logs generated remotely on the two HANA nodes,
 
 </dd>
 <dt id="INVENTORY---Ansible-inventory-if-available"><b>INVENTORY</b> - Ansible inventory if available</dt>
+<dd>
+
+</dd>
+<dt id="QESAP_RELEASE---optional-resolved-qe-sap-deployment-release-e.g.-2.6.15-or-undef-to-skip-the-cache-lookup-entirely.-Forwarded-to-_qesap_get_paths-and-_qesap_upload_supportconfig_logs"><b>QESAP_RELEASE</b> - optional resolved qe-sap-deployment release (e.g. 2.6.15), or undef to skip the cache lookup entirely. Forwarded to _qesap_get_paths() and _qesap_upload_supportconfig_logs().</dt>
 <dd>
 
 </dd>
